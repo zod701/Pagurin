@@ -89,6 +89,7 @@
     <string name="setting_pin_replay">Pin replay thread</string>
     <string name="pin_big">Big cores</string>
     <string name="pin_prime">Fastest core</string>
+    <string name="pin_need">Fastest core when slow</string>
     <string name="audio_output">Audio output</string>
     <string name="audio_default">System default</string>
     <string name="audio_speaker">Device speaker</string>

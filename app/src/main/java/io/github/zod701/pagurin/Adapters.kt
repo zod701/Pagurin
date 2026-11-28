@@ -78,7 +78,9 @@ object Nx2Android : Adapter {
         Setting("DM_VK_PASS_SPLIT", R.string.setting_pass_split, R.string.group_performance, true, listOf(Choice("0", R.string.off), Choice("64"), Choice("128"), Choice("256")), "DM_VK_PASS_SPLIT"),
         Setting("DM_VK_PASS_SPLIT_DEPTH", R.string.setting_pass_split_depth, R.string.group_performance, true, ON_OFF, "DM_VK_PASS_SPLIT_DEPTH"),
         Setting("DM_VK_SETSPLIT", R.string.setting_set_split, R.string.group_performance, true, ON_OFF, "DM_VK_SETSPLIT"),
-        Setting("DM_PIN_REPLAY", R.string.setting_pin_replay, R.string.group_performance, true, listOf(Choice("0", R.string.off), Choice("big", R.string.pin_big), Choice("prime", R.string.pin_prime)), "DM_PIN_REPLAY"),
+        // need: the fastest cores only while the replay is slow (perf_android.c replay_need, from 2026-11-22); an older host reads it as the big cores
+        Setting("DM_PIN_REPLAY", R.string.setting_pin_replay, R.string.group_performance, true,
+            listOf(Choice("0", R.string.off), Choice("big", R.string.pin_big), Choice("prime", R.string.pin_prime), Choice("need", R.string.pin_need)), "DM_PIN_REPLAY"),
         // The GPU at its highest clock: always, while frames miss the display, or while the game is held below its target (perf_android.c gpu_turbo, dm_pacing.c).
         // The marker is a log line of the hosts that know auto: the first hosts with DM_GPU_TURBO read auto as 0, and hosts before 2026-11-22 read need as 0
         Setting("DM_GPU_TURBO", R.string.setting_gpu_turbo, R.string.group_performance, true,

@@ -89,6 +89,7 @@
     <string name="setting_pin_replay">재생 스레드 코어 고정</string>
     <string name="pin_big">큰 코어</string>
     <string name="pin_prime">최고속 코어</string>
+    <string name="pin_need">느릴 때만 최고속 코어</string>
     <string name="audio_output">오디오 출력</string>
     <string name="audio_default">시스템 기본값</string>
     <string name="audio_speaker">기기 스피커</string>
