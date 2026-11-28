@@ -465,10 +465,13 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
     // Every row holds the game's own value: there is no default behind it. A press moves to the next choice, round to the first after the last
     var values by remember(g.id) { mutableStateOf(store.values(g)) }
     var driver by remember(g.id) { mutableStateOf(store.driver(g)) }
-    @Composable fun row(label: String, key: String, value: String, next: () -> Unit) {
+    // A row whose effect its name does not tell has an ⓘ before its value: a press shows what it does
+    var about by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    @Composable fun row(label: String, key: String, value: String, info: Int = 0, next: () -> Unit) {
         Press(next, Modifier.fillMaxWidth().height(44.dp)) {
             Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) { Label(label, weight = FontWeight.Medium); Label(key, size = 10, color = TextSub, mono = true) }
+                if (info != 0) Press({ about = label to info }, Modifier.size(26.dp), CircleShape, border = BorderStroke(1.dp, Line2)) { Label("i", Modifier.align(Alignment.Center), 12, TextMid, FontWeight.SemiBold) }
                 Label(value, Modifier.widthIn(max = 220.dp), 12, TextMain, mono = true)
             }
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(Line))
@@ -476,7 +479,11 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
     }
     @Composable fun setting(s: Setting) {
         val cur = values[s.key] ?: s.choices.first().value; val idx = s.choices.indexOfFirst { it.value == cur }
-        row(stringResource(s.label), s.key, s.choices.getOrNull(idx)?.let { choiceLabel(it) } ?: cur) { store.setValue(g, s.key, s.choices[(idx + 1) % s.choices.size].value); values = store.values(g) }
+        row(stringResource(s.label), s.key, s.choices.getOrNull(idx)?.let { choiceLabel(it) } ?: cur, s.info) { store.setValue(g, s.key, s.choices[(idx + 1) % s.choices.size].value); values = store.values(g) }
+    }
+    about?.let { (label, info) ->
+        AlertDialog(onDismissRequest = { about = null }, containerColor = Panel, title = { Text(label, color = TextMain) }, text = { Text(stringResource(info), color = TextMid, fontSize = 14.sp) },
+            confirmButton = { TextButton({ about = null }) { Text(stringResource(R.string.close), color = Accent) } })
     }
     // A group opens and closes on its heading, closed at first: its rows count shows while it is closed. The GPU driver is a row of Performance
     var open by remember(g.id) { mutableStateOf(emptySet<Int>()) }
@@ -493,7 +500,7 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
             }
         }
         if (!isOpen) return
-        if (withDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver)) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
+        if (withDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver), R.string.info_driver) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
         rows.forEach { setting(it) }
     }
     Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
