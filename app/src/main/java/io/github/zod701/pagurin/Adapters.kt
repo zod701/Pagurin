@@ -65,33 +65,33 @@ object Nx2Android : Adapter {
     override val saves = SaveMode.HOST_REQUEST
     override val driverMarker = "DM_VK_DRIVER"
     override val settings = listOf(
-        Setting("docked", R.string.setting_docked, R.string.group_graphics, false, listOf(Choice("0", R.string.mode_handheld), Choice("1", R.string.mode_docked)), "docked=%d"),
+        Setting("docked", R.string.setting_docked, R.string.group_display, false, listOf(Choice("0", R.string.mode_handheld), Choice("1", R.string.mode_docked)), "docked=%d"),
         // The picture upscaled into a larger window (gfx_vk_present.c, SGSR 1.0), and its sharpening in steps of 25
-        Setting("sr", R.string.setting_sr, R.string.group_graphics, false, ON_OFF, "sr=%d"),
-        Setting("sharpness", R.string.setting_sharpness, R.string.group_graphics, false, (0..100 step 25).map { Choice("$it", text = "$it%") }, "sharpness=%d"),
-        Setting("overlay", R.string.setting_overlay, R.string.group_input, false, listOf(Choice("1", R.string.overlay_show), Choice("0", R.string.overlay_hide)), "overlay=%d"),
-        Setting("opacity", R.string.setting_opacity, R.string.group_input, false, (20..80 step 5).map { Choice("$it", text = "$it%") }, "opacity=%d"),
+        Setting("sr", R.string.setting_sr, R.string.group_display, false, ON_OFF, "sr=%d"),
+        Setting("sharpness", R.string.setting_sharpness, R.string.group_display, false, (0..100 step 25).map { Choice("$it", text = "$it%") }, "sharpness=%d"),
+        Setting("fps", R.string.setting_fps, R.string.group_display, false, ON_OFF, "fps=%d"),
+        Setting("overlay", R.string.setting_overlay, R.string.group_gamepad, false, listOf(Choice("1", R.string.overlay_show), Choice("0", R.string.overlay_hide)), "overlay=%d"),
+        Setting("opacity", R.string.setting_opacity, R.string.group_gamepad, false, (20..80 step 5).map { Choice("$it", text = "$it%") }, "opacity=%d"),
         // The touch sticks' area: their circles, or half the screen each (overlay_layout.h dm_overlay_stick_zone)
-        Setting("stick_zone", R.string.setting_stick_zone, R.string.group_input, false, listOf(Choice("0", R.string.zone_circle), Choice("1", R.string.zone_half)), "stick_zone=%d"),
-        Setting("rumble", R.string.setting_rumble, R.string.group_input, false, ON_OFF, "rumble=%d"),
-        // A controller's face buttons by their position (the Switch's layout) or by their label (front_android.c pad_labels, the pause menu's Face buttons row)
-        Setting("labels", R.string.setting_face_buttons, R.string.group_input, false, listOf(Choice("0", R.string.pad_position), Choice("1", R.string.pad_label)), "labels=%d"),
+        Setting("stick_zone", R.string.setting_stick_zone, R.string.group_gamepad, false, listOf(Choice("0", R.string.zone_circle), Choice("1", R.string.zone_half)), "stick_zone=%d"),
         // The on-screen menu button; without it Back opens the menu (front_android.c g_menu_btn, read after env.txt; porter --no-menu-button)
-        Setting("DM_MENU_BUTTON", R.string.setting_menu_button, R.string.group_input, true, listOf(Choice("1", R.string.overlay_show), Choice("0", R.string.overlay_hide)), "DM_MENU_BUTTON"),
+        Setting("DM_MENU_BUTTON", R.string.setting_menu_button, R.string.group_gamepad, true, listOf(Choice("1", R.string.overlay_show), Choice("0", R.string.overlay_hide)), "DM_MENU_BUTTON"),
+        // A controller's face buttons by their position (the Switch's layout) or by their label (front_android.c pad_labels, the pause menu's Face buttons row)
+        Setting("labels", R.string.setting_face_buttons, R.string.group_controller, false, listOf(Choice("0", R.string.pad_position), Choice("1", R.string.pad_label)), "labels=%d"),
         // Each controller a player of its own, or every controller player 1 (front_android.c pad_player)
-        Setting("DM_PAD_MERGE", R.string.setting_pad_merge, R.string.group_input, true, listOf(Choice("0", R.string.pad_each), Choice("1", R.string.pad_merged)), "DM_PAD_MERGE"),
-        Setting("DM_VK_PASS_SPLIT", R.string.setting_pass_split, R.string.group_performance, true, listOf(Choice("0", R.string.off), Choice("64"), Choice("128"), Choice("256")), "DM_VK_PASS_SPLIT"),
-        Setting("DM_VK_PASS_SPLIT_DEPTH", R.string.setting_pass_split_depth, R.string.group_performance, true, ON_OFF, "DM_VK_PASS_SPLIT_DEPTH"),
-        Setting("DM_VK_SETSPLIT", R.string.setting_set_split, R.string.group_performance, true, ON_OFF, "DM_VK_SETSPLIT"),
-        // need: the fastest cores only while the replay is slow (perf_android.c replay_need, from 2026-11-22); an older host reads it as the big cores
-        Setting("DM_PIN_REPLAY", R.string.setting_pin_replay, R.string.group_performance, true,
-            listOf(Choice("0", R.string.off), Choice("big", R.string.pin_big), Choice("prime", R.string.pin_prime), Choice("need", R.string.pin_need)), "DM_PIN_REPLAY"),
+        Setting("DM_PAD_MERGE", R.string.setting_pad_merge, R.string.group_controller, true, listOf(Choice("0", R.string.pad_each), Choice("1", R.string.pad_merged)), "DM_PAD_MERGE"),
+        Setting("rumble", R.string.setting_rumble, R.string.group_controller, false, ON_OFF, "rumble=%d"),
         // The GPU at its highest clock: always, while frames miss the display, or while the game is held below its target (perf_android.c gpu_turbo, dm_pacing.c).
         // The marker is a log line of the hosts that know auto: the first hosts with DM_GPU_TURBO read auto as 0, and hosts before 2026-11-22 read need as 0
         Setting("DM_GPU_TURBO", R.string.setting_gpu_turbo, R.string.group_performance, true,
             listOf(Choice("0", R.string.off), Choice("1", R.string.on), Choice("auto", R.string.turbo_auto), Choice("need", R.string.turbo_need)),
             "[perf] DM_GPU_TURBO=auto: off (GPU %.1f ms at the highest clock)"),
-        Setting("fps", R.string.setting_fps, R.string.group_display, false, ON_OFF, "fps=%d"),
+        // need: the fastest cores only while the replay is slow (perf_android.c replay_need, from 2026-11-22); an older host reads it as the big cores
+        Setting("DM_PIN_REPLAY", R.string.setting_pin_replay, R.string.group_performance, true,
+            listOf(Choice("0", R.string.off), Choice("big", R.string.pin_big), Choice("prime", R.string.pin_prime), Choice("need", R.string.pin_need)), "DM_PIN_REPLAY"),
+        Setting("DM_VK_PASS_SPLIT", R.string.setting_pass_split, R.string.group_advanced, true, listOf(Choice("0", R.string.off), Choice("64"), Choice("128"), Choice("256")), "DM_VK_PASS_SPLIT"),
+        Setting("DM_VK_PASS_SPLIT_DEPTH", R.string.setting_pass_split_depth, R.string.group_advanced, true, ON_OFF, "DM_VK_PASS_SPLIT_DEPTH"),
+        Setting("DM_VK_SETSPLIT", R.string.setting_set_split, R.string.group_advanced, true, ON_OFF, "DM_VK_SETSPLIT"),
         // The language the game is told the system has (hle_oe.c GetDesiredLanguage and GetRegionCode answer from DM_LANG). system: the device's, picked among the
         // game's at start (front_android.c select_game_language); an older host would hand the game "system" itself
         Setting("DM_LANG", R.string.setting_language, R.string.group_system, true,

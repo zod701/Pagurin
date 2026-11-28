@@ -56,10 +56,11 @@
     <string name="info_game_id">Game ID</string>
     <string name="info_last_played">Last played</string>
 
-    <string name="group_graphics">Graphics</string>
-    <string name="group_input">Input</string>
-    <string name="group_performance">Performance</string>
     <string name="group_display">Display</string>
+    <string name="group_gamepad">On-screen gamepad</string>
+    <string name="group_controller">Controllers</string>
+    <string name="group_performance">Performance</string>
+    <string name="group_advanced">Advanced</string>
     <string name="group_system">System</string>
     <string name="setting_docked">Operation mode</string>
     <string name="mode_handheld">Handheld</string>

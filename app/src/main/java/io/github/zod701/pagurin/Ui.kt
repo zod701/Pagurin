@@ -460,18 +460,31 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
         val cur = values[s.key] ?: s.choices.first().value; val idx = s.choices.indexOfFirst { it.value == cur }
         row(stringResource(s.label), s.key, s.choices.getOrNull(idx)?.let { choiceLabel(it) } ?: cur) { store.setValue(g, s.key, s.choices[(idx + 1) % s.choices.size].value); values = store.values(g) }
     }
-    @Composable fun heading(t: String) = Label(t, Modifier.padding(top = 6.dp, bottom = 2.dp, start = 10.dp), 11, Accent, FontWeight.SemiBold)
+    // A group opens and closes on its heading, closed at first: its rows count shows while it is closed. The GPU driver is a row of Performance
+    var open by remember(g.id) { mutableStateOf(emptySet<Int>()) }
+    val names = listOf("", SYSTEM_DRIVER) + drivers.map { it.name }
+    @Composable fun group(grp: Int) {
+        val rows = g.settings.filter { it.group == grp }; val withDriver = grp == R.string.group_performance && g.takesDriver
+        val n = rows.size + if (withDriver) 1 else 0; val isOpen = grp in open
+        if (n == 0) return
+        Press({ open = if (isOpen) open - grp else open + grp }, Modifier.fillMaxWidth().height(40.dp)) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Label(if (isOpen) "▾" else "▸", size = 13, color = Accent)
+                Label(stringResource(grp), Modifier.weight(1f), 13, Accent, FontWeight.SemiBold)
+                if (!isOpen) Label("$n", size = 12, color = TextSub, mono = true)
+            }
+        }
+        if (!isOpen) return
+        if (withDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver)) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
+        rows.forEach { setting(it) }
+    }
     Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.weight(1f)) {
             if (g.settings.isEmpty() && !g.takesDriver) { Label(stringResource(R.string.no_settings), Modifier.padding(10.dp), 14, TextSub, lines = 3); return@Column }
-            if (g.takesDriver || g.settings.any { it.group == R.string.group_graphics }) heading(stringResource(R.string.group_graphics))
-            val names = listOf("", SYSTEM_DRIVER) + drivers.map { it.name }
-            if (g.takesDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver)) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
-            g.settings.filter { it.group == R.string.group_graphics }.forEach { setting(it) }
-            for (grp in listOf(R.string.group_input)) g.settings.filter { it.group == grp }.takeIf { it.isNotEmpty() }?.let { l -> heading(stringResource(grp)); l.forEach { setting(it) } }
+            listOf(R.string.group_display, R.string.group_gamepad, R.string.group_controller).forEach { group(it) }
         }
         Column(Modifier.weight(1f)) {
-            for (grp in listOf(R.string.group_performance, R.string.group_display, R.string.group_system)) g.settings.filter { it.group == grp }.takeIf { it.isNotEmpty() }?.let { l -> heading(stringResource(grp)); l.forEach { setting(it) } }
+            listOf(R.string.group_performance, R.string.group_advanced, R.string.group_system).forEach { group(it) }
         }
     }
 }

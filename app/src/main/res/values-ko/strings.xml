@@ -56,10 +56,11 @@
     <string name="info_game_id">게임 ID</string>
     <string name="info_last_played">마지막 실행</string>
 
-    <string name="group_graphics">그래픽</string>
-    <string name="group_input">입력</string>
-    <string name="group_performance">성능</string>
     <string name="group_display">화면</string>
+    <string name="group_gamepad">화면 게임패드</string>
+    <string name="group_controller">컨트롤러</string>
+    <string name="group_performance">성능</string>
+    <string name="group_advanced">고급</string>
     <string name="group_system">시스템</string>
     <string name="setting_docked">동작 모드</string>
     <string name="mode_handheld">휴대</string>
