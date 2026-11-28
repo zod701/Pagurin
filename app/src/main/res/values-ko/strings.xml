@@ -76,6 +76,11 @@
     <string name="setting_pad_merge">컨트롤러</string>
     <string name="pad_each">각자 플레이어</string>
     <string name="pad_merged">모두 1P</string>
+    <string name="setting_sr">초해상도</string>
+    <string name="setting_sharpness">선명도</string>
+    <string name="setting_stick_zone">스틱 영역</string>
+    <string name="zone_circle">원형</string>
+    <string name="zone_half">화면 절반</string>
     <string name="on">켬</string>
     <string name="off">끔</string>
     <string name="setting_pass_split">패스 분할</string>

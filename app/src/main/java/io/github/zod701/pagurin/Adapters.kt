@@ -61,8 +61,13 @@ object Nx2Android : Adapter {
     override val driverMarker = "DM_VK_DRIVER"
     override val settings = listOf(
         Setting("docked", R.string.setting_docked, R.string.group_graphics, false, listOf(Choice("0", R.string.mode_handheld), Choice("1", R.string.mode_docked)), "docked=%d"),
+        // The picture upscaled into a larger window (gfx_vk_present.c, SGSR 1.0), and its sharpening in steps of 25
+        Setting("sr", R.string.setting_sr, R.string.group_graphics, false, ON_OFF, "sr=%d"),
+        Setting("sharpness", R.string.setting_sharpness, R.string.group_graphics, false, (0..100 step 25).map { Choice("$it", text = "$it%") }, "sharpness=%d"),
         Setting("overlay", R.string.setting_overlay, R.string.group_input, false, listOf(Choice("1", R.string.overlay_show), Choice("0", R.string.overlay_hide)), "overlay=%d"),
         Setting("opacity", R.string.setting_opacity, R.string.group_input, false, (20..80 step 5).map { Choice("$it", text = "$it%") }, "opacity=%d"),
+        // The touch sticks' area: their circles, or half the screen each (overlay_layout.h dm_overlay_stick_zone)
+        Setting("stick_zone", R.string.setting_stick_zone, R.string.group_input, false, listOf(Choice("0", R.string.zone_circle), Choice("1", R.string.zone_half)), "stick_zone=%d"),
         Setting("rumble", R.string.setting_rumble, R.string.group_input, false, ON_OFF, "rumble=%d"),
         // A controller's face buttons by their position (the Switch's layout) or by their label (front_android.c pad_labels, the pause menu's Face buttons row)
         Setting("labels", R.string.setting_face_buttons, R.string.group_input, false, listOf(Choice("0", R.string.pad_position), Choice("1", R.string.pad_label)), "labels=%d"),
@@ -86,7 +91,7 @@ object Nx2Android : Adapter {
 
     // What the host does without the row (front_android.c g_set_*, hle_oe.c: docked unless the profile says otherwise, gfx_vk_exec.c, perf_android.c)
     private val defaults = mapOf("docked" to "1", "overlay" to "1", "opacity" to "60", "rumble" to "1", "labels" to "0", "fps" to "0",
-        "DM_MENU_BUTTON" to "1", "DM_PAD_MERGE" to "0", "DM_GPU_TURBO" to "0",
+        "sr" to "0", "sharpness" to "0", "stick_zone" to "0", "DM_MENU_BUTTON" to "1", "DM_PAD_MERGE" to "0", "DM_GPU_TURBO" to "0",
         "DM_VK_PASS_SPLIT" to "0", "DM_VK_PASS_SPLIT_DEPTH" to "0", "DM_VK_SETSPLIT" to "0", "DM_PIN_REPLAY" to "0", "DM_LANG" to "en-US")
     override fun hostDefault(key: String) = defaults.getValue(key)
 

@@ -76,6 +76,11 @@
     <string name="setting_pad_merge">Controllers</string>
     <string name="pad_each">A player each</string>
     <string name="pad_merged">All player 1</string>
+    <string name="setting_sr">Super resolution</string>
+    <string name="setting_sharpness">Sharpness</string>
+    <string name="setting_stick_zone">Stick area</string>
+    <string name="zone_circle">Circle</string>
+    <string name="zone_half">Half screen</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="setting_pass_split">Pass split</string>
