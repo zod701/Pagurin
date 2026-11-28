@@ -133,8 +133,9 @@ private val LocalFocused = compositionLocalOf { false }   // within a Press that
 
 // One line cut short ends in "…"; in the focused Press it slides instead, to its end and round again, so a long name can be read whole
 @Composable
-private fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = TextMain, weight: FontWeight = FontWeight.Normal, mono: Boolean = false, lines: Int = 1) =
-    if (lines == 1 && LocalFocused.current)
+private fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = TextMain, weight: FontWeight = FontWeight.Normal, mono: Boolean = false, lines: Int = 1,
+                  slide: Boolean = false) =   // slide: always, not only in focus (a value with a width of its own, such as a driver's long name)
+    if (lines == 1 && (slide || LocalFocused.current))
         Text(text, modifier.basicMarquee(iterations = Int.MAX_VALUE), color, fontSize = size.sp, fontWeight = weight, fontFamily = if (mono) Mono else null, maxLines = 1, softWrap = false)
     else Text(text, modifier, color, fontSize = size.sp, fontWeight = weight, fontFamily = if (mono) Mono else null, maxLines = lines, overflow = TextOverflow.Ellipsis)
 
@@ -477,7 +478,7 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
             Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) { Label(label, weight = FontWeight.Medium); Label(key, size = 10, color = TextSub, mono = true) }
                 if (info != 0) Press({ about = label to info }, Modifier.size(26.dp), CircleShape, border = BorderStroke(1.dp, Line2)) { Label("i", Modifier.align(Alignment.Center), 12, TextMid, FontWeight.SemiBold) }
-                Label(value, Modifier.widthIn(max = 220.dp), 12, TextMain, mono = true)
+                Label(value, Modifier.widthIn(max = 160.dp), 12, TextMain, mono = true, slide = true)   // the row's name keeps its room; a longer value slides
             }
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(Line))
         }
