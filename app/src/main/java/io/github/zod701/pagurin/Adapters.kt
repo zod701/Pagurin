@@ -79,9 +79,10 @@ object Nx2Android : Adapter {
         Setting("DM_VK_PASS_SPLIT_DEPTH", R.string.setting_pass_split_depth, R.string.group_performance, true, ON_OFF, "DM_VK_PASS_SPLIT_DEPTH"),
         Setting("DM_VK_SETSPLIT", R.string.setting_set_split, R.string.group_performance, true, ON_OFF, "DM_VK_SETSPLIT"),
         Setting("DM_PIN_REPLAY", R.string.setting_pin_replay, R.string.group_performance, true, listOf(Choice("0", R.string.off), Choice("big", R.string.pin_big), Choice("prime", R.string.pin_prime)), "DM_PIN_REPLAY"),
-        // The GPU at its highest clock, always or while frames miss the display (perf_android.c gpu_turbo). The marker is a log line of the hosts that know auto:
-        // the first hosts with DM_GPU_TURBO read auto as 0
-        Setting("DM_GPU_TURBO", R.string.setting_gpu_turbo, R.string.group_performance, true, listOf(Choice("0", R.string.off), Choice("1", R.string.on), Choice("auto", R.string.turbo_auto)),
+        // The GPU at its highest clock: always, while frames miss the display, or while the game is held below its target (perf_android.c gpu_turbo, dm_pacing.c).
+        // The marker is a log line of the hosts that know auto: the first hosts with DM_GPU_TURBO read auto as 0, and hosts before 2026-11-22 read need as 0
+        Setting("DM_GPU_TURBO", R.string.setting_gpu_turbo, R.string.group_performance, true,
+            listOf(Choice("0", R.string.off), Choice("1", R.string.on), Choice("auto", R.string.turbo_auto), Choice("need", R.string.turbo_need)),
             "[perf] DM_GPU_TURBO=auto: off (GPU %.1f ms at the highest clock)"),
         Setting("fps", R.string.setting_fps, R.string.group_display, false, ON_OFF, "fps=%d"),
         // The language the game is told the system has (hle_oe.c GetDesiredLanguage and GetRegionCode answer from DM_LANG)

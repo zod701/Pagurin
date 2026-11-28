@@ -98,6 +98,7 @@
     <string name="audio_usb">USB · %1$s</string>
     <string name="setting_gpu_turbo">GPU 터보</string>
     <string name="turbo_auto">프레임이 밀릴 때</string>
+    <string name="turbo_need">목표보다 느릴 때</string>
     <string name="setting_fps">프레임 표시</string>
     <string name="setting_language">게임 언어</string>
     <string name="game_language_note">모든 게임이 이 언어로 실행됩니다. 이 언어가 없는 게임은 영어로 실행됩니다. 고르면 게임별 설정에서 바꾼 게임까지 모두 다시 정해집니다.</string>

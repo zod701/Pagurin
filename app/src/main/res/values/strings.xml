@@ -98,6 +98,7 @@
     <string name="audio_usb">USB · %1$s</string>
     <string name="setting_gpu_turbo">GPU turbo</string>
     <string name="turbo_auto">When frames are late</string>
+    <string name="turbo_need">When below the target</string>
     <string name="setting_fps">Frame rate display</string>
     <string name="setting_language">Game language</string>
     <string name="game_language_note">Every game runs in it. A game without it runs in English. Choosing one sets every game again, a game changed in its own settings too.</string>
