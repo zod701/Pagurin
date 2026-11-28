@@ -154,8 +154,6 @@
     <string name="error_no_host">The game has no host library</string>
     <string name="game_too_new">%1$s was added by a newer import tool than this app reads. Update Pagurin.</string>
     <string name="no_save_manager">This game\'s host has no save manager, so its saves cannot be exported or imported here. Port the game again with a newer tool.</string>
-    <string name="info_host_features">Host features</string>
-    <string name="not_checked">Not checked (add the game again)</string>
     <string name="no_settings">There is nothing to set for this kind of game.</string>
     <string name="add_save_folder">Add from a folder</string>
     <string name="add_save_zip">Add from a zip</string>

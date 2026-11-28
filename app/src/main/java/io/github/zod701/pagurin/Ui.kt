@@ -453,8 +453,7 @@ private fun OverviewTab(store: Store, g: Game, remove: (Game) -> Unit) {
     val driver = store.driver(g)
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         (listOfNotNull(g.badge?.let { stringResource(R.string.info_status, g.adapter.kind) to stringResource(it) }) + listOf(stringResource(R.string.info_version) to g.display, stringResource(R.string.info_size) to size(g.bytes), stringResource(R.string.gpu_driver) to driverLabel(driver), stringResource(R.string.info_game_id) to g.id,
-            stringResource(R.string.info_last_played) to if (g.lastPlayed > 0) fmt.format(Date(g.lastPlayed)) else stringResource(R.string.none),
-            stringResource(R.string.info_host_features) to (g.features?.let { f -> f.sorted().joinToString(", ").ifEmpty { stringResource(R.string.none) } } ?: stringResource(R.string.not_checked)))).forEach { (k, v) ->
+            stringResource(R.string.info_last_played) to if (g.lastPlayed > 0) fmt.format(Date(g.lastPlayed)) else stringResource(R.string.none))).forEach { (k, v) ->
             Row { Label(k, Modifier.width(120.dp), 14, TextSub); Label(v, size = 14, mono = true) }
         }
         SmallButton(stringResource(R.string.remove_game), Modifier.padding(top = 8.dp)) { remove(g) }

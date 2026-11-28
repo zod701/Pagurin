@@ -154,8 +154,6 @@
     <string name="error_no_host">게임에 호스트 라이브러리가 없습니다</string>
     <string name="game_too_new">%1$s은(는) 이 앱보다 새로운 임포트 도구로 넣은 게임입니다. Pagurin을 업데이트해 주세요.</string>
     <string name="no_save_manager">이 게임의 호스트에는 세이브 관리 기능이 없어 여기서 세이브를 내보내거나 가져올 수 없습니다. 새 버전의 도구로 다시 포팅해 주세요.</string>
-    <string name="info_host_features">호스트 기능</string>
-    <string name="not_checked">확인 안 됨 (게임을 다시 넣어 주세요)</string>
     <string name="no_settings">이 종류의 게임에는 설정할 항목이 없습니다.</string>
     <string name="add_save_folder">폴더에서 추가</string>
     <string name="add_save_zip">zip에서 추가</string>
