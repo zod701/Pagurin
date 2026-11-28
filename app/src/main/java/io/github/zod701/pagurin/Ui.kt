@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,17 +72,33 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Ground = Color(0xFF0B0D10)
-private val RailBg = Color(0xFF101317)
-private val Panel = Color(0xFF14181D)
-private val Selected = Color(0xFF20252C)
-private val Line = Color(0xFF23282F)
-private val Line2 = Color(0xFF2F353E)
-private val TextMain = Color(0xFFF1F3F5)
-private val TextMid = Color(0xFFC5CBD3)
-private val TextSub = Color(0xFFAEB6C0)
-private val Accent = Color(0xFFF5B83D)
-private val OnAccent = Color(0xFF15110A)
+// The colours of a theme. Every screen reads them through the names below, so picking a theme (Settings, Theme) redraws it all.
+// The light theme's accent is a darker amber: its headings stand on white, and the Play button's white text on it
+private class Palette(val ground: Color, val rail: Color, val panel: Color, val selected: Color, val line: Color, val line2: Color, val textMain: Color, val textMid: Color,
+                      val textSub: Color, val accent: Color, val onAccent: Color, val tab: Color, val radioOff: Color)
+private val DARK = Palette(Color(0xFF0B0D10), Color(0xFF101317), Color(0xFF14181D), Color(0xFF20252C), Color(0xFF23282F), Color(0xFF2F353E), Color(0xFFF1F3F5), Color(0xFFC5CBD3),
+    Color(0xFFAEB6C0), Color(0xFFF5B83D), Color(0xFF15110A), Color(0xFF2A3038), Color(0xFF7C8591))
+private val LIGHT = Palette(Color(0xFFF3F4F6), Color(0xFFE8EBEF), Color(0xFFFFFFFF), Color(0xFFDDE2E8), Color(0xFFDCE0E5), Color(0xFFC3C9D1), Color(0xFF14181D), Color(0xFF3A424C),
+    Color(0xFF5A646F), Color(0xFF9A6A0A), Color(0xFFFFFFFF), Color(0xFFD3D9E0), Color(0xFF8A939E))
+private var palette by mutableStateOf(DARK)
+private const val THEME = "theme"   // in Language's preferences: "light", else dark
+
+// The theme picked in Settings, before the first screen is drawn
+fun loadTheme(context: android.content.Context) {
+    palette = if (context.getSharedPreferences("pagurin", android.content.Context.MODE_PRIVATE).getString(THEME, "") == "light") LIGHT else DARK
+}
+
+private val Ground get() = palette.ground
+private val RailBg get() = palette.rail
+private val Panel get() = palette.panel
+private val Selected get() = palette.selected
+private val Line get() = palette.line
+private val Line2 get() = palette.line2
+private val TextMain get() = palette.textMain
+private val TextMid get() = palette.textMid
+private val TextSub get() = palette.textSub
+private val Accent get() = palette.accent
+private val OnAccent get() = palette.onAccent
 private val Mono = FontFamily.Monospace
 
 private sealed class Screen { data object Library : Screen(); data object Drivers : Screen(); data object Settings : Screen(); data class Detail(val id: String) : Screen() }
@@ -128,7 +145,8 @@ private fun Hints(vararg items: Pair<String, String>, start: String = "") = Row(
 }
 
 @Composable
-fun PagurinApp(store: Store, resumed: Int) = MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Ground, surface = Panel)) {
+fun PagurinApp(store: Store, resumed: Int) = MaterialTheme(colorScheme = if (palette === LIGHT) lightColorScheme(primary = Accent, background = Ground, surface = Panel)
+    else darkColorScheme(primary = Accent, background = Ground, surface = Panel)) {
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Library) }
     val ctx = LocalContext.current
     var games by remember { mutableStateOf<List<Game>?>(null) }
@@ -317,7 +335,8 @@ private fun ColumnScope.LibraryScreen(games: List<Game>?, icons: Map<String, Bit
         KeyEvent.KEYCODE_BUTTON_L1 -> { moveMenu(-1); true }
         KeyEvent.KEYCODE_BUTTON_R1 -> { moveMenu(1); true }
         KeyEvent.KEYCODE_BUTTON_Y -> { nextSort(); true }
-        KeyEvent.KEYCODE_BUTTON_X -> { focused?.let(play); true }
+        KeyEvent.KEYCODE_BUTTON_A -> focused?.let { play(it); true } ?: false   // a game card in focus starts; anything else is A's click
+        KeyEvent.KEYCODE_BUTTON_X -> { focused?.let(open); true }
         else -> false } } }
     Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Label(stringResource(R.string.nav_library), size = 24, weight = FontWeight.Bold)
@@ -342,7 +361,7 @@ private fun ColumnScope.LibraryScreen(games: List<Game>?, icons: Map<String, Bit
     }
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(shown, key = { _, g -> g.id }) { i, g ->
-            Press({ open(g) }, background = Panel, requester = if (i == 0) first else null, onFocus = { if (it) focused = g }) {
+            Press({ open(g) }, background = Panel, requester = if (i == 0) first else null, onFocus = { if (it) focused = g else if (focused == g) focused = null }) {
                 Column {
                     Cover(g, icons[g.id], Modifier.fillMaxWidth().height(96.dp), 30)
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
@@ -355,7 +374,7 @@ private fun ColumnScope.LibraryScreen(games: List<Game>?, icons: Map<String, Bit
         }
     }
     LaunchedEffect(shown.isNotEmpty()) { if (shown.isNotEmpty()) runCatching { first.requestFocus() } }
-    Hints("A" to stringResource(R.string.hint_open), "X" to stringResource(R.string.hint_quick_start), "Y" to stringResource(R.string.hint_sort), "LB RB" to stringResource(R.string.hint_menu))
+    Hints("A" to stringResource(R.string.hint_quick_start), "X" to stringResource(R.string.hint_open), "Y" to stringResource(R.string.hint_sort), "LB RB" to stringResource(R.string.hint_menu))
     if (adding) AlertDialog(onDismissRequest = { adding = false }, containerColor = Panel, title = { Text(stringResource(R.string.add_game), color = TextMain) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {   // the ways in: from an installed port app (AYN's root or Shizuku), from a PC
@@ -404,7 +423,7 @@ private fun ColumnScope.DetailScreen(store: Store, g: Game, drivers: List<Driver
     Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(38.dp).background(Panel, RoundedCornerShape(10.dp)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Label("LB", Modifier.padding(horizontal = 6.dp), 11, TextSub, mono = true)
         tabs.forEachIndexed { i, t ->
-            Press({ tab = i }, Modifier.weight(1f).height(30.dp), RoundedCornerShape(8.dp), if (tab == i) Color(0xFF2A3038) else Color.Transparent) {
+            Press({ tab = i }, Modifier.weight(1f).height(30.dp), RoundedCornerShape(8.dp), if (tab == i) palette.tab else Color.Transparent) {
                 Label(t, Modifier.align(Alignment.Center), color = if (tab == i) TextMain else TextMid, weight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal)
             }
         }
@@ -612,14 +631,16 @@ private fun ColumnScope.SettingsScreen(store: Store, moveMenu: (Int) -> Unit, ch
     val activity = LocalContext.current as Activity; val current = remember { Language.get(activity) }; val scope = rememberCoroutineScope()
     var gameLang by remember { mutableStateOf(store.gameLanguage()) }
     // A list of entries, each showing its value; an entry opens its own page, and B goes back to the list, onto the entry it came from
-    var page by remember { mutableStateOf(0) }; var from by remember { mutableStateOf(0) }   // 0 the list, 1 the app's language, 2 the game language
+    var page by remember { mutableStateOf(0) }; var from by remember { mutableStateOf(0) }   // 0 the list, 1 the app's language, 2 the game language, 3 the theme
     val focus = remember { FocusRequester() }
     // Each language under its own name, which reads the same whatever the app's language is
     val appLanguages = listOf("" to stringResource(R.string.language_system), "ko" to "한국어", "en" to "English")
+    val themes = listOf(DARK to stringResource(R.string.theme_dark), LIGHT to stringResource(R.string.theme_light))
+    fun pickTheme(p: Palette) { activity.getSharedPreferences("pagurin", android.content.Context.MODE_PRIVATE).edit().putString(THEME, if (p === LIGHT) "light" else "").apply(); palette = p }
     @Composable fun radio(name: String, on: Boolean, first: Boolean = false, pick: () -> Unit) =
         Press({ if (!on) pick() }, Modifier.fillMaxWidth().height(52.dp), background = Panel, border = BorderStroke(1.dp, Line), requester = if (on || first) focus else null) {
             Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(16.dp).border(if (on) 5.dp else 1.5.dp, if (on) Accent else Color(0xFF7C8591), CircleShape))
+                Box(Modifier.size(16.dp).border(if (on) 5.dp else 1.5.dp, if (on) Accent else palette.radioOff, CircleShape))
                 Label(name, size = 14, weight = FontWeight.Medium)
             }
         }
@@ -637,7 +658,7 @@ private fun ColumnScope.SettingsScreen(store: Store, moveMenu: (Int) -> Unit, ch
         KeyEvent.KEYCODE_BUTTON_R1 -> { moveMenu(1); true }
         else -> false } } }
     LaunchedEffect(page) { runCatching { focus.requestFocus() } }
-    Label(stringResource(when (page) { 1 -> R.string.language; 2 -> R.string.setting_language; else -> R.string.nav_settings }), Modifier.height(44.dp), 24, weight = FontWeight.Bold)
+    Label(stringResource(when (page) { 1 -> R.string.language; 2 -> R.string.setting_language; 3 -> R.string.theme; else -> R.string.nav_settings }), Modifier.height(44.dp), 24, weight = FontWeight.Bold)
     Column(Modifier.weight(1f).padding(top = 8.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (page) {
             1 -> appLanguages.forEach { (tag, name) -> radio(name, current == tag) { Language.set(activity, tag); activity.recreate() } }
@@ -645,9 +666,11 @@ private fun ColumnScope.SettingsScreen(store: Store, moveMenu: (Int) -> Unit, ch
                 Label(stringResource(R.string.game_language_note), Modifier.padding(bottom = 4.dp), size = 12, color = TextSub, lines = 2)
                 GAME_LANGUAGES.forEachIndexed { i, c -> radio(c.text, gameLang == c.value, gameLang.isEmpty() && i == 0) { scope.launch { withContext(Dispatchers.IO) { store.setGameLanguage(c.value) }; gameLang = c.value; changed() } } }
             }
+            3 -> themes.forEach { (p, name) -> radio(name, palette === p) { pickTheme(p) } }
             else -> {
                 entry(1, stringResource(R.string.language), appLanguages.first { it.first == current }.second)
                 entry(2, stringResource(R.string.setting_language), GAME_LANGUAGES.firstOrNull { it.value == gameLang }?.text ?: stringResource(R.string.not_chosen))
+                entry(3, stringResource(R.string.theme), themes.first { it.first === palette }.second)
             }
         }
     }

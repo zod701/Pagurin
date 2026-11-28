@@ -144,6 +144,9 @@
 
     <string name="language">언어</string>
     <string name="language_system">시스템 언어 따르기</string>
+    <string name="theme">테마</string>
+    <string name="theme_dark">어둡게</string>
+    <string name="theme_light">밝게</string>
 
     <string name="code_changed_confirm">%1$s의 실행 코드가 지난 실행 이후 바뀌었습니다. 게임을 다시 넣었다면 정상입니다. 그런 적이 없다면 누군가 바꿨을 수 있습니다. 실행할까요?</string>
     <string name="code_changed_run">실행</string>
