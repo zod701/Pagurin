@@ -132,6 +132,11 @@ class Store(private val context: Context) {
         (if (s.inEnv) portEnv(game)[s.key] else game.adapter.fromFile(rows(File(game.dir, "settings.txt")))[s.key] ?: game.adapter.fromFile(rows(File(game.dir, "settings.default.txt")))[s.key])
             ?: game.adapter.hostDefault(s.key)
 
+    // What a setting is when neither Pagurin nor the pause menu set it: the port's own (settings.default.txt, its env.txt), else the host's; a choice the row has
+    fun defaultValue(game: Game, s: Setting): String =
+        ((if (s.inEnv) portEnv(game)[s.key] else game.adapter.fromFile(rows(File(game.dir, "settings.default.txt")))[s.key]) ?: game.adapter.hostDefault(s.key))
+            .takeIf { v -> s.choices.any { it.value == v } } ?: s.choices.first().value
+
     // Gives a game a value for every setting it lacks one for, and takes in what the pause menu changed since Pagurin last wrote settings.txt ("applied")
     private fun settle(game: Game) {
         val j = gameJson(game.dir); val v = j.optJSONObject("values") ?: JSONObject(); var changed = false

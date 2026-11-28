@@ -42,8 +42,9 @@
     <string name="tab_log">로그</string>
     <string name="play">▶  플레이</string>
     <string name="hint_change">변경</string>
+    <string name="hint_hold_a">A 길게</string>
+    <string name="hint_default">기본값</string>
     <string name="hint_back">뒤로</string>
-    <string name="hint_next_start">바꾼 값은 다음 실행부터 적용됩니다</string>
     <string name="hint_import">가져오기</string>
     <string name="hint_delete">삭제</string>
     <string name="hint_save_txt">txt로 저장</string>

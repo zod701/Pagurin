@@ -42,8 +42,9 @@
     <string name="tab_log">Log</string>
     <string name="play">▶  Play</string>
     <string name="hint_change">Change</string>
+    <string name="hint_hold_a">Hold A</string>
+    <string name="hint_default">Default</string>
     <string name="hint_back">Back</string>
-    <string name="hint_next_start">Changes apply from the next start</string>
     <string name="hint_import">Import</string>
     <string name="hint_delete">Delete</string>
     <string name="hint_save_txt">Save as txt</string>

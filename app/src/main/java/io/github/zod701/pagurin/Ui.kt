@@ -13,7 +13,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -114,14 +116,16 @@ private fun size(b: Long) = if (b >= 1L shl 30) "%.1f GB".format(b / (1L shl 30)
 
 // The one clickable surface: the focus ring is what a controller player steers by
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun Press(onClick: () -> Unit, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(10.dp), background: Color = Color.Transparent, border: BorderStroke? = null,
-                  requester: FocusRequester? = null, onFocus: ((Boolean) -> Unit)? = null, content: @Composable BoxScope.() -> Unit) {
+                  requester: FocusRequester? = null, onFocus: ((Boolean) -> Unit)? = null, onLongClick: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) {
     val src = remember { MutableInteractionSource() }; val focused by src.collectIsFocusedAsState()
     LaunchedEffect(focused) { onFocus?.invoke(focused) }
     val ring = if (focused) BorderStroke(2.dp, Accent) else border
     CompositionLocalProvider(LocalFocused provides focused) {
         Box(modifier.then(if (requester != null) Modifier.focusRequester(requester) else Modifier).clip(shape).background(background).then(if (ring != null) Modifier.border(ring, shape) else Modifier)
-            .focusProperties { canFocus = true }.clickable(interactionSource = src, indication = null, onClick = onClick), content = content)   // canFocus: in touch mode a clickable takes no focus, and a controller's first press would land anywhere
+            .focusProperties { canFocus = true }.then(if (onLongClick == null) Modifier.clickable(interactionSource = src, indication = null, onClick = onClick)
+                else Modifier.combinedClickable(interactionSource = src, indication = null, onLongClick = onLongClick, onClick = onClick)), content = content)   // canFocus: in touch mode a clickable takes no focus, and a controller's first press would land anywhere
     }
 }
 
@@ -361,7 +365,7 @@ private fun ColumnScope.LibraryScreen(games: List<Game>?, icons: Map<String, Bit
     }
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(shown, key = { _, g -> g.id }) { i, g ->
-            Press({ open(g) }, background = Panel, requester = if (i == 0) first else null, onFocus = { if (it) focused = g else if (focused == g) focused = null }) {
+            Press({ play(g) }, background = Panel, requester = if (i == 0) first else null, onFocus = { if (it) focused = g else if (focused == g) focused = null }, onLongClick = { open(g) }) {   // as A and X
                 Column {
                     Cover(g, icons[g.id], Modifier.fillMaxWidth().height(96.dp), 30)
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
@@ -440,7 +444,7 @@ private fun ColumnScope.DetailScreen(store: Store, g: Game, drivers: List<Driver
     // Every tab in one order: A, Y, B. LB and RB are shown on the tab bar
     val backHint = "B" to stringResource(R.string.hint_back)
     when (tab) {
-        1 -> Hints("A" to stringResource(R.string.hint_change), backHint, start = stringResource(R.string.hint_next_start))
+        1 -> Hints("A" to stringResource(R.string.hint_change), stringResource(R.string.hint_hold_a) to stringResource(R.string.hint_default), backHint)
         2 -> Hints("A" to stringResource(R.string.hint_import), "Y" to stringResource(R.string.hint_delete), backHint)
         3 -> Hints("Y" to stringResource(R.string.hint_save_txt), backHint)
         else -> Hints("A" to stringResource(R.string.hint_select), backHint)
@@ -467,8 +471,9 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
     var driver by remember(g.id) { mutableStateOf(store.driver(g)) }
     // A row whose effect its name does not tell has an ⓘ before its value: a press shows what it does
     var about by remember { mutableStateOf<Pair<String, Int>?>(null) }
-    @Composable fun row(label: String, key: String, value: String, info: Int = 0, next: () -> Unit) {
-        Press(next, Modifier.fillMaxWidth().height(44.dp)) {
+    // A press moves to the next choice; a long press goes back to the default (Store.defaultValue: the port's own, else the host's)
+    @Composable fun row(label: String, key: String, value: String, info: Int = 0, reset: () -> Unit, next: () -> Unit) {
+        Press(next, Modifier.fillMaxWidth().height(44.dp), onLongClick = reset) {
             Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) { Label(label, weight = FontWeight.Medium); Label(key, size = 10, color = TextSub, mono = true) }
                 if (info != 0) Press({ about = label to info }, Modifier.size(26.dp), CircleShape, border = BorderStroke(1.dp, Line2)) { Label("i", Modifier.align(Alignment.Center), 12, TextMid, FontWeight.SemiBold) }
@@ -479,7 +484,8 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
     }
     @Composable fun setting(s: Setting) {
         val cur = values[s.key] ?: s.choices.first().value; val idx = s.choices.indexOfFirst { it.value == cur }
-        row(stringResource(s.label), s.key, s.choices.getOrNull(idx)?.let { choiceLabel(it) } ?: cur, s.info) { store.setValue(g, s.key, s.choices[(idx + 1) % s.choices.size].value); values = store.values(g) }
+        row(stringResource(s.label), s.key, s.choices.getOrNull(idx)?.let { choiceLabel(it) } ?: cur, s.info, reset = { store.setValue(g, s.key, store.defaultValue(g, s)); values = store.values(g) }) {
+            store.setValue(g, s.key, s.choices[(idx + 1) % s.choices.size].value); values = store.values(g) }
     }
     about?.let { (label, info) ->
         AlertDialog(onDismissRequest = { about = null }, containerColor = Panel, title = { Text(label, color = TextMain) }, text = { Text(stringResource(info), color = TextMid, fontSize = 14.sp) },
@@ -500,7 +506,7 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
             }
         }
         if (!isOpen) return
-        if (withDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver), R.string.info_driver) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
+        if (withDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver), R.string.info_driver, reset = { store.setDriver(g, ""); driver = store.driver(g) }) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
         rows.forEach { setting(it) }
     }
     Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
