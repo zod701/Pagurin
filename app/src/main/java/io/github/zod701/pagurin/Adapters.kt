@@ -35,6 +35,10 @@ interface Adapter {
     // env.txt rows a chosen value needs beside its own; settings: the game's
     fun envRows(settings: List<Setting>, chosen: Map<String, String>): List<String> = emptyList()
 
+    // settings.txt rows from a game's values, and its values from settings.txt rows: for a host that keeps several settings in one row
+    fun toFile(values: Map<String, String>): Map<String, String> = values
+    fun fromFile(rows: Map<String, String>): Map<String, String> = rows
+
     // The settings, the values with a marker ("key=value") and the driver ("driver") this host reads: the markers found in its library
     fun hostKnows(host: ByteArray): Set<String> =
         (settings.filter { contains(host, it.marker) }.map { it.key } + settings.flatMap { s -> s.choices.filter { c -> c.marker?.let { contains(host, it) } == true }.map { "${s.key}=${it.value}" } } +
@@ -50,6 +54,9 @@ interface Adapter {
 }
 
 private val ON_OFF = listOf(Choice("1", R.string.on), Choice("0", R.string.off))
+
+// The frame rate counter's rows, a value each in Pagurin and a bit each of settings.txt's fps_rows (overlay_layout.h FPSO_FPS .. FPSO_GRAPH)
+private val FPS_ROWS = listOf("fps_rows.fps" to 1, "fps_rows.soc" to 2, "fps_rows.bat" to 4, "fps_rows.driver" to 8, "fps_rows.graph" to 16)
 
 // The languages a Switch game can have, in its control data's order (nx2android's nacp.py LANGUAGES), each named in its own language: the app's game language
 // and nx2android's DM_LANG choose among them
@@ -69,7 +76,21 @@ object Nx2Android : Adapter {
         // The picture upscaled into a larger window (gfx_vk_present.c, SGSR 1.0), and its sharpening in steps of 25
         Setting("sr", R.string.setting_sr, R.string.group_display, false, ON_OFF, "sr=%d"),
         Setting("sharpness", R.string.setting_sharpness, R.string.group_display, false, (0..100 step 25).map { Choice("$it", text = "$it%") }, "sharpness=%d"),
-        Setting("fps", R.string.setting_fps, R.string.group_display, false, ON_OFF, "fps=%d"),
+        // The frame rate counter, its rows (one bit each of fps_rows, which toFile and fromFile pack and unpack) and its look (overlay_layout.h FPSO_*)
+        Setting("fps", R.string.setting_fps, R.string.group_fps, false, ON_OFF, "fps=%d"),
+        Setting(FPS_ROWS[0].first, R.string.fps_row_fps, R.string.group_fps, false, ON_OFF, "fps_rows=%d"),
+        Setting(FPS_ROWS[1].first, R.string.fps_row_soc, R.string.group_fps, false, ON_OFF, "fps_rows=%d"),
+        Setting(FPS_ROWS[2].first, R.string.fps_row_bat, R.string.group_fps, false, ON_OFF, "fps_rows=%d"),
+        Setting(FPS_ROWS[3].first, R.string.fps_row_drv, R.string.group_fps, false, ON_OFF, "fps_rows=%d"),
+        Setting(FPS_ROWS[4].first, R.string.fps_row_graph, R.string.group_fps, false, ON_OFF, "fps_rows=%d"),
+        Setting("fps_pos", R.string.fps_pos, R.string.group_fps, false,
+            listOf(R.string.fps_pos_tl, R.string.fps_pos_tr, R.string.fps_pos_bl, R.string.fps_pos_br).mapIndexed { i, l -> Choice("$i", l) }, "fps_pos=%d"),
+        Setting("fps_colour", R.string.fps_colour, R.string.group_fps, false,
+            listOf(R.string.fps_white, R.string.fps_yellow, R.string.fps_green, R.string.fps_cyan, R.string.fps_magenta).mapIndexed { i, l -> Choice("$i", l) }, "fps_colour=%d"),
+        Setting("fps_outline", R.string.fps_outline, R.string.group_fps, false,
+            listOf(R.string.fps_box, R.string.fps_none, R.string.fps_thin, R.string.fps_medium, R.string.fps_thick).mapIndexed { i, l -> Choice("$i", l) }, "fps_outline=%d"),
+        Setting("fps_size", R.string.fps_size, R.string.group_fps, false,
+            listOf(R.string.fps_small, R.string.fps_normal, R.string.fps_large, R.string.fps_xl).mapIndexed { i, l -> Choice("$i", l) }, "fps_size=%d"),
         Setting("overlay", R.string.setting_overlay, R.string.group_gamepad, false, listOf(Choice("1", R.string.overlay_show), Choice("0", R.string.overlay_hide)), "overlay=%d"),
         Setting("opacity", R.string.setting_opacity, R.string.group_gamepad, false, (20..80 step 5).map { Choice("$it", text = "$it%") }, "opacity=%d"),
         // The touch sticks' area: their circles, or half the screen each (overlay_layout.h dm_overlay_stick_zone)
@@ -102,8 +123,18 @@ object Nx2Android : Adapter {
     // What the host does without the row (front_android.c g_set_*, hle_oe.c: docked unless the profile says otherwise, gfx_vk_exec.c, perf_android.c)
     private val defaults = mapOf("docked" to "1", "overlay" to "1", "opacity" to "60", "rumble" to "1", "labels" to "0", "fps" to "0",
         "sr" to "0", "sharpness" to "0", "stick_zone" to "0", "DM_MENU_BUTTON" to "1", "DM_PAD_MERGE" to "0", "DM_GPU_TURBO" to "0",
-        "DM_VK_PASS_SPLIT" to "0", "DM_VK_PASS_SPLIT_DEPTH" to "0", "DM_VK_SETSPLIT" to "0", "DM_PIN_REPLAY" to "0", "DM_LANG" to "en-US")
+        "DM_VK_PASS_SPLIT" to "0", "DM_VK_PASS_SPLIT_DEPTH" to "0", "DM_VK_SETSPLIT" to "0", "DM_PIN_REPLAY" to "0", "DM_LANG" to "en-US",
+        "fps_pos" to "0", "fps_colour" to "0", "fps_outline" to "0", "fps_size" to "1") + fromFile(mapOf("fps_rows" to "7"))   // FPSO_DEFAULT: FPS, SOC and BAT rows
     override fun hostDefault(key: String) = defaults.getValue(key)
+
+    override fun toFile(values: Map<String, String>): Map<String, String> {
+        if (FPS_ROWS.none { it.first in values }) return values
+        return values - FPS_ROWS.map { it.first }.toSet() + ("fps_rows" to FPS_ROWS.sumOf { (k, bit) -> if (values[k] == "1") bit else 0 }.toString())
+    }
+    override fun fromFile(rows: Map<String, String>): Map<String, String> {
+        val packed = rows["fps_rows"]?.toIntOrNull() ?: return rows
+        return rows - "fps_rows" + FPS_ROWS.map { (k, bit) -> k to if (packed and bit != 0) "1" else "0" }
+    }
 
     // The languages the game has, which the import tool reads from its control data (pagurin.languages): a language it lacks is not offered, as in the
     // engine's own launchers (settings.py). Unknown (a port taken from an installed app, or an older import): no language row

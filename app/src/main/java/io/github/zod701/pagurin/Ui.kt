@@ -499,7 +499,7 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
     Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.weight(1f)) {
             if (g.settings.isEmpty() && !g.takesDriver) { Label(stringResource(R.string.no_settings), Modifier.padding(10.dp), 14, TextSub, lines = 3); return@Column }
-            listOf(R.string.group_display, R.string.group_gamepad, R.string.group_controller).forEach { group(it) }
+            listOf(R.string.group_display, R.string.group_fps, R.string.group_gamepad, R.string.group_controller).forEach { group(it) }
         }
         Column(Modifier.weight(1f)) {
             listOf(R.string.group_performance, R.string.group_advanced, R.string.group_system).forEach { group(it) }

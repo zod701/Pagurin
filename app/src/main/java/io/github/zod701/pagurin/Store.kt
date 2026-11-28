@@ -129,7 +129,8 @@ class Store(private val context: Context) {
 
     // What the game would run with if Pagurin set nothing: what the pause menu saved (settings.txt), the port's own (settings.default.txt, env.txt), else the host's
     private fun runsWith(game: Game, s: Setting): String =
-        (if (s.inEnv) portEnv(game)[s.key] else rows(File(game.dir, "settings.txt"))[s.key] ?: rows(File(game.dir, "settings.default.txt"))[s.key]) ?: game.adapter.hostDefault(s.key)
+        (if (s.inEnv) portEnv(game)[s.key] else game.adapter.fromFile(rows(File(game.dir, "settings.txt")))[s.key] ?: game.adapter.fromFile(rows(File(game.dir, "settings.default.txt")))[s.key])
+            ?: game.adapter.hostDefault(s.key)
 
     // Gives a game a value for every setting it lacks one for, and takes in what the pause menu changed since Pagurin last wrote settings.txt ("applied")
     private fun settle(game: Game) {
@@ -140,7 +141,7 @@ class Store(private val context: Context) {
             for (k in applied.keys().asSequence().toList()) {
                 val n = now[k] ?: continue
                 if (n == applied.optString(k)) continue
-                if (k != "driver") v.put(k, n)   // (the host read a driver row before it took one from env.txt)
+                if (k != "driver") game.adapter.fromFile(mapOf(k to n)).forEach { (a, b) -> v.put(a, b) }   // (the host read a driver row before it took one from env.txt)
                 applied.put(k, n); changed = true
             }
         }
@@ -233,7 +234,7 @@ class Store(private val context: Context) {
     private fun applySettings(game: Game) {
         settle(game)
         val chosen = values(game)
-        val sets = game.settings.filter { !it.inEnv && it.key in chosen }.associate { it.key to chosen.getValue(it.key) }
+        val sets = game.adapter.toFile(game.settings.filter { !it.inEnv && it.key in chosen }.associate { it.key to chosen.getValue(it.key) })
         val j = gameJson(game.dir); j.put("applied", JSONObject(sets)); writeJson(File(game.dir, "pagurin.json"), j)
         val settings = File(game.dir, "settings.txt")
         val kept = runCatching { settings.readLines() }.getOrDefault(emptyList()).filter { ln -> !ln.startsWith("driver=") && sets.keys.none { ln.startsWith("$it=") } }

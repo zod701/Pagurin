@@ -60,6 +60,13 @@ class AdaptersTest {
         assertEquals("ja", pickLanguage(language(manifest("ja", "zh-Hans"))!!, "ko"))   // no English either: the game's first
     }
 
+    @Test fun theCountersRowsShareOneFileRow() {
+        val values = mapOf("fps" to "1", "fps_rows.fps" to "1", "fps_rows.soc" to "0", "fps_rows.bat" to "1", "fps_rows.driver" to "1", "fps_rows.graph" to "0")
+        assertEquals(mapOf("fps" to "1", "fps_rows" to "13"), Nx2Android.toFile(values))   // 1 + 4 + 8
+        assertEquals(values, Nx2Android.fromFile(Nx2Android.toFile(values)))
+        assertEquals(mapOf("fps" to "0"), Nx2Android.toFile(mapOf("fps" to "0")))   // a host without the rows gets no fps_rows
+    }
+
     @Test fun everyDefaultIsDeclared() {
         Nx2Android.settings.forEach { s -> assertTrue(s.key, s.choices.any { it.value == Nx2Android.hostDefault(s.key) }) }
     }
