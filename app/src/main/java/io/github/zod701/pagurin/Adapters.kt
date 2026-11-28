@@ -3,8 +3,9 @@ package io.github.zod701.pagurin
 import androidx.annotation.StringRes
 import org.json.JSONObject
 
-// A value and how it reads: a string resource, or as the text itself where no words need translating
-data class Choice(val value: String, @StringRes val label: Int = 0, val text: String = value)
+// A value and how it reads: a string resource, or as the text itself where no words need translating. marker: for a value only some hosts take, text the host
+// library holds when it does (as Setting.marker); a host without it is not offered the value
+data class Choice(val value: String, @StringRes val label: Int = 0, val text: String = value, val marker: String? = null)
 
 // One setting a kind of port reads at its start. inEnv: a row of env.txt, else of settings.txt (nx2android's two files).
 // marker: text the host library holds when it reads this setting, as a C string; a host without it gets no row for the setting
@@ -31,9 +32,13 @@ interface Adapter {
 
     val languageKey: String? get() = null   // the setting the app's game language sets (Store.setGameLanguage), its values GAME_LANGUAGES' codes; null: none
 
-    // The settings, and the driver ("driver"), this host reads: the markers found in its library
+    // env.txt rows a chosen value needs beside its own; settings: the game's
+    fun envRows(settings: List<Setting>, chosen: Map<String, String>): List<String> = emptyList()
+
+    // The settings, the values with a marker ("key=value") and the driver ("driver") this host reads: the markers found in its library
     fun hostKnows(host: ByteArray): Set<String> =
-        (settings.filter { contains(host, it.marker) }.map { it.key } + listOfNotNull("driver".takeIf { driverMarker != null && contains(host, driverMarker!!) })).toSet()
+        (settings.filter { contains(host, it.marker) }.map { it.key } + settings.flatMap { s -> s.choices.filter { c -> c.marker?.let { contains(host, it) } == true }.map { "${s.key}=${it.value}" } } +
+            listOfNotNull("driver".takeIf { driverMarker != null && contains(host, driverMarker!!) })).toSet()
 
     companion object {
         fun contains(hay: ByteArray, text: String): Boolean {
@@ -87,8 +92,10 @@ object Nx2Android : Adapter {
             listOf(Choice("0", R.string.off), Choice("1", R.string.on), Choice("auto", R.string.turbo_auto), Choice("need", R.string.turbo_need)),
             "[perf] DM_GPU_TURBO=auto: off (GPU %.1f ms at the highest clock)"),
         Setting("fps", R.string.setting_fps, R.string.group_display, false, ON_OFF, "fps=%d"),
-        // The language the game is told the system has (hle_oe.c GetDesiredLanguage and GetRegionCode answer from DM_LANG)
-        Setting("DM_LANG", R.string.setting_language, R.string.group_system, true, GAME_LANGUAGES, "DM_LANG"),
+        // The language the game is told the system has (hle_oe.c GetDesiredLanguage and GetRegionCode answer from DM_LANG). system: the device's, picked among the
+        // game's at start (front_android.c select_game_language); an older host would hand the game "system" itself
+        Setting("DM_LANG", R.string.setting_language, R.string.group_system, true,
+            listOf(Choice("system", R.string.lang_system, marker = "[locale] Android %s -> game %s")) + GAME_LANGUAGES, "DM_LANG"),
     )
     override val languageKey get() = "DM_LANG"
 
@@ -102,8 +109,12 @@ object Nx2Android : Adapter {
     // engine's own launchers (settings.py). Unknown (a port taken from an installed app, or an older import): no language row
     override fun gameSettings(manifest: JSONObject): List<Setting> {
         val has = manifest.optJSONObject("pagurin")?.optJSONArray("languages")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
-        return settings.mapNotNull { s -> if (s.key != "DM_LANG") s else s.copy(choices = s.choices.filter { it.value in has }).takeIf { it.choices.size > 1 } }
+        return settings.mapNotNull { s -> if (s.key != "DM_LANG") s else s.copy(choices = s.choices.filter { it.value in has || it.value == "system" }).takeIf { l -> l.choices.count { it.value != "system" } > 1 } }
     }
+
+    // The device's language is picked among the game's: the languages it has, as its language row offers them
+    override fun envRows(settings: List<Setting>, chosen: Map<String, String>) = listOfNotNull(chosen["DM_LANG"]?.takeIf { it == "system" }?.let {
+        "DM_LANG_SUPPORTED=" + settings.first { s -> s.key == "DM_LANG" }.choices.map { c -> c.value }.filter { v -> v != "system" }.joinToString(" ") })
 
     // The game profile's status (android.tsv, which the port copies into nx2a-data.json); none written: experimental, as porter treats it
     override fun badge(manifest: JSONObject) = when (manifest.optString("status")) {
@@ -111,7 +122,7 @@ object Nx2Android : Adapter {
 }
 
 // The app's game language for one game's language setting: that language when the game has it, else English, else the game's first
-fun pickLanguage(s: Setting, code: String) = (s.choices.firstOrNull { it.value == code } ?: s.choices.firstOrNull { it.value == "en-US" } ?: s.choices.first()).value
+fun pickLanguage(s: Setting, code: String) = (s.choices.firstOrNull { it.value == code } ?: s.choices.firstOrNull { it.value == "en-US" } ?: s.choices.first { it.marker == null }).value
 
 // Every kind Pagurin runs. Another kind of port is one more object here, after it has been studied: where its games are marked, what it reads, where its saves are
 val ADAPTERS: List<Adapter> = listOf(Nx2Android)

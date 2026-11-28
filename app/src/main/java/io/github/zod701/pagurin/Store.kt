@@ -27,8 +27,8 @@ import java.util.zip.ZipFile
 // adapter: the kind of port; hostKnows: the settings (and "driver") its host reads, null when its host could not be read; badge: the kind's word for it (Adapter.badge)
 data class Game(val id: String, val name: String, val display: String, @StringRes val badge: Int?, val bytes: Long, val dir: File, val lastPlayed: Long, val format: Int = 0, val features: Set<String>? = null,
                 val adapter: Adapter = Nx2Android, val hostKnows: Set<String>? = null, val own: List<Setting> = adapter.settings) {
-    // What can be set for this game: its kind's settings as they apply to it (Adapter.gameSettings), those its host reads
-    val settings get() = own.filter { hostKnows?.contains(it.key) ?: true }
+    // What can be set for this game: its kind's settings as they apply to it (Adapter.gameSettings), those its host reads, without a value it does not take
+    val settings get() = own.filter { hostKnows?.contains(it.key) ?: true }.map { s -> s.copy(choices = s.choices.filter { c -> c.marker == null || hostKnows?.contains("${s.key}=${c.value}") == true }) }
     val takesDriver get() = adapter.driverMarker != null && has("drivers") && (hostKnows?.contains("driver") ?: true)
     val managesSaves get() = adapter.saves == SaveMode.HOST_REQUEST && has("saves")
     val tooNew get() = format > SUPPORTED_FORMAT
@@ -85,7 +85,7 @@ class Store(private val context: Context) {
     // What the game's host reads, found in its library once and kept in internal storage until the library changes (a new import, a newer port)
     private fun hostKnows(dir: File, adapter: Adapter): Set<String>? {
         val lib = File(dir, "host/libdmhost.so").takeIf { it.isFile } ?: return null
-        val cache = File(context.filesDir, "hostknows/${dir.name}.json"); val stamp = "${lib.length()}:${lib.lastModified()}:${adapter.kind}:${adapter.settings.size}"
+        val cache = File(context.filesDir, "hostknows/${dir.name}.json"); val stamp = "${lib.length()}:${lib.lastModified()}:${adapter.kind}:${adapter.settings.sumOf { 1 + it.choices.count { c -> c.marker != null } }}"
         runCatching { JSONObject(cache.readText()) }.getOrNull()?.takeIf { it.optString("stamp") == stamp }?.optJSONArray("keys")?.let { a -> return (0 until a.length()).map { a.getString(it) }.toSet() }
         val keys = runCatching { adapter.hostKnows(lib.readBytes()) }.getOrNull() ?: return null
         runCatching { cache.parentFile?.mkdirs(); cache.writeText(JSONObject().put("stamp", stamp).put("keys", org.json.JSONArray(keys.sorted())).toString()) }
@@ -243,7 +243,7 @@ class Store(private val context: Context) {
         for (ln in runCatching { env.readLines() }.getOrDefault(emptyList())) {
             if (ln == BLOCK_START) inside = true else if (ln == BLOCK_END) inside = false else if (!inside) out += ln
         }
-        val rows = game.settings.filter { it.inEnv && it.key in chosen }.map { "${it.key}=${chosen.getValue(it.key)}" } + listOfNotNull(driverRow(game))
+        val rows = game.settings.filter { it.inEnv && it.key in chosen }.map { "${it.key}=${chosen.getValue(it.key)}" } + game.adapter.envRows(game.settings, chosen) + listOfNotNull(driverRow(game))
         if (rows.isNotEmpty()) out += listOf(BLOCK_START) + rows + BLOCK_END   // last: the app reads env.txt in order, so these win over the profile's
         replace(env, out.joinToString("\n", postfix = "\n"))
     }

@@ -102,6 +102,7 @@
     <string name="turbo_need">When below the target</string>
     <string name="setting_fps">Frame rate display</string>
     <string name="setting_language">Game language</string>
+    <string name="lang_system">Device language</string>
     <string name="game_language_note">Every game runs in it. A game without it runs in English. Choosing one sets every game again, a game changed in its own settings too.</string>
     <string name="not_chosen">Not chosen</string>
 

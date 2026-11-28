@@ -29,7 +29,22 @@ class AdaptersTest {
     private fun language(m: org.json.JSONObject) = Nx2Android.gameSettings(m).firstOrNull { it.key == "DM_LANG" }
 
     @Test fun onlyTheGamesLanguagesAreOffered() {
-        assertEquals(listOf("en-US", "ja", "ko"), language(manifest("ko", "en-US", "ja", "xx"))!!.choices.map { it.value })   // in the control data's order; an unknown code dropped
+        assertEquals(listOf("system", "en-US", "ja", "ko"), language(manifest("ko", "en-US", "ja", "xx"))!!.choices.map { it.value })   // in the control data's order; an unknown code dropped
+    }
+
+    private val locale = "[locale] Android %s -> game %s"
+
+    @Test fun theDevicesLanguageOnlyWhereTheHostTakesIt() {
+        assertTrue("DM_LANG=system" in Nx2Android.hostKnows(host("DM_LANG", locale)))
+        assertFalse("DM_LANG=system" in Nx2Android.hostKnows(host("DM_LANG")))
+        val older = Game("g", "g", "", null, 0, java.io.File("g"), 0, hostKnows = setOf("DM_LANG"), own = Nx2Android.gameSettings(manifest("en-US", "ja")))
+        assertEquals(listOf("en-US", "ja"), older.settings.first { it.key == "DM_LANG" }.choices.map { it.value })
+    }
+
+    @Test fun theDevicesLanguageIsPickedAmongTheGames() {
+        val s = Nx2Android.gameSettings(manifest("ko", "en-US", "ja"))
+        assertEquals(listOf("DM_LANG_SUPPORTED=en-US ja ko"), Nx2Android.envRows(s, mapOf("DM_LANG" to "system")))
+        assertEquals(emptyList<String>(), Nx2Android.envRows(s, mapOf("DM_LANG" to "ko")))
     }
 
     @Test fun noLanguageRowWithoutAChoice() {
