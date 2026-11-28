@@ -412,8 +412,8 @@ private fun ColumnScope.DetailScreen(store: Store, g: Game, drivers: List<Driver
     }
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
         when (tab) {
-            0 -> OverviewTab(store, g)
-            1 -> SettingsTab(store, g, drivers, remove)
+            0 -> OverviewTab(store, g, remove)
+            1 -> SettingsTab(store, g, drivers)
             2 -> SavesTab(store, g, isRunning, anyRunning, ask, refresh) { yAction = it }
             else -> LogTab(store, g) { yAction = it }
         }
@@ -429,7 +429,7 @@ private fun ColumnScope.DetailScreen(store: Store, g: Game, drivers: List<Driver
 }
 
 @Composable
-private fun OverviewTab(store: Store, g: Game) {
+private fun OverviewTab(store: Store, g: Game, remove: (Game) -> Unit) {
     val fmt = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA) }
     val driver = store.driver(g)
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -438,11 +438,12 @@ private fun OverviewTab(store: Store, g: Game) {
             stringResource(R.string.info_host_features) to (g.features?.let { f -> f.sorted().joinToString(", ").ifEmpty { stringResource(R.string.none) } } ?: stringResource(R.string.not_checked)))).forEach { (k, v) ->
             Row { Label(k, Modifier.width(120.dp), 14, TextSub); Label(v, size = 14, mono = true) }
         }
+        SmallButton(stringResource(R.string.remove_game), Modifier.padding(top = 8.dp)) { remove(g) }
     }
 }
 
 @Composable
-private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>, remove: (Game) -> Unit) {
+private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>) {
     // Every row holds the game's own value: there is no default behind it. A press moves to the next choice, round to the first after the last
     var values by remember(g.id) { mutableStateOf(store.values(g)) }
     var driver by remember(g.id) { mutableStateOf(store.driver(g)) }
@@ -462,13 +463,12 @@ private fun SettingsTab(store: Store, g: Game, drivers: List<Driver>, remove: (G
     @Composable fun heading(t: String) = Label(t, Modifier.padding(top = 6.dp, bottom = 2.dp, start = 10.dp), 11, Accent, FontWeight.SemiBold)
     Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.weight(1f)) {
-            if (g.settings.isEmpty() && !g.takesDriver) { Label(stringResource(R.string.no_settings), Modifier.padding(10.dp), 14, TextSub, lines = 3); SmallButton(stringResource(R.string.remove_game), Modifier.padding(10.dp)) { remove(g) }; return@Column }
+            if (g.settings.isEmpty() && !g.takesDriver) { Label(stringResource(R.string.no_settings), Modifier.padding(10.dp), 14, TextSub, lines = 3); return@Column }
             if (g.takesDriver || g.settings.any { it.group == R.string.group_graphics }) heading(stringResource(R.string.group_graphics))
             val names = listOf("", SYSTEM_DRIVER) + drivers.map { it.name }
             if (g.takesDriver) row(stringResource(R.string.gpu_driver), "driver", driverLabel(driver)) { store.setDriver(g, names[(names.indexOf(driver) + 1) % names.size]); driver = store.driver(g) }
             g.settings.filter { it.group == R.string.group_graphics }.forEach { setting(it) }
             for (grp in listOf(R.string.group_input)) g.settings.filter { it.group == grp }.takeIf { it.isNotEmpty() }?.let { l -> heading(stringResource(grp)); l.forEach { setting(it) } }
-            SmallButton(stringResource(R.string.remove_game), Modifier.padding(start = 10.dp, top = 8.dp)) { remove(g) }
         }
         Column(Modifier.weight(1f)) {
             for (grp in listOf(R.string.group_performance, R.string.group_display, R.string.group_system)) g.settings.filter { it.group == grp }.takeIf { it.isNotEmpty() }?.let { l -> heading(stringResource(grp)); l.forEach { setting(it) } }
