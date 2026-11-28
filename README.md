@@ -50,12 +50,11 @@ The game shows up in the library when the transfer ends.
 
 | Feature | What it does |
 |---|---|
-| Library | Every game in one place, with search and sorting. A tap (or A) starts a game, a long press (or X) opens its page. |
-| Settings per game | Display, frame rate counter, gamepad, controllers and the engine's performance switches, grouped and explained. See [Settings](#settings). |
+| Library | Every game in one place, with search and sorting. |
+| Settings per game | Display, frame rate counter, gamepad, controllers and the engine's performance switches. See [Settings](#settings). |
 | Game language | One language for all games. A game that lacks it runs in English. |
 | GPU drivers | Add a driver once from a `.zip` or `.adpkg` package that holds its `.so` (a Turnip build, say), then pick it per game. |
 | Saves | Export, import and delete. Import also takes another app's save folder (an emulator's, say) or a zip. |
-| In-game menu | Pick the output the game's sound goes to, such as the speaker or Bluetooth headphones. |
 | Performance Mode | Pagurin declares Android's Performance mode. In it, the game keeps its own frame rate instead of stepping down to 40 or 30. |
 | Theme | Dark or light, in Settings. |
 
@@ -72,8 +71,6 @@ Each game shows only the settings its own port understands. A setting the engine
 | Performance | GPU driver, GPU turbo, the replay thread's cores (both can also act only while the game falls behind) |
 | Advanced | Pass split, split depth passes too, set split |
 | System | Game language, or the device's |
-
-The groups start closed: press a heading to open it. A row whose name doesn't say what it does has an ⓘ, and the explanation of a performance setting says what it can gain and what it can cost. Hold a row to put it back to its default, the port's own value or else the engine's.
 
 ## Adding games
 
